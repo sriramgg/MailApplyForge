@@ -10,7 +10,15 @@ Personal job application studio for Microsoft Edge and Google Chrome.
 
 Install the unpacked browser extension from the `extension/` directory. Open its README.txt for instructions, permissions and limitations.
 
-## V7: encrypted connection and Resume Library
+## V8: one editor and simpler resume flow
+
+Edit the full email message in one field with live preview and local message
+save/load. Manual edits are preserved when job details change, with a review
+warning and explicit regeneration option. A simplified resume section handles
+new publication or verified reuse; GitHub connection controls are collapsed
+into Settings. New PDFs still require explicit public-sharing consent.
+
+## Encrypted connection and Resume Library
 
 Save a scoped token with a master password using PBKDF2-SHA256 and AES-256-GCM.
 Unlock once per browser session; lock or remove the saved connection whenever

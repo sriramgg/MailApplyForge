@@ -22,7 +22,7 @@ function publishingControls(){
  $('approvePublish').disabled=!supported||publishBusy;
  $('publishPdf').disabled=!supported||publishBusy;
  ForgeVault.controls();
- $('publishPdf').textContent=publishBusy?'Publishing PDF…':'Publish selected PDF & update email';
+ updateResumeAction();
 }
 function shaHex(bytes){return Array.from(new Uint8Array(bytes)).map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function digestPdf(buffer){return shaHex(await crypto.subtle.digest('SHA-256',buffer))}
@@ -60,7 +60,7 @@ async function uploadSelectedPdf(){
  const file=$('resume').files[0],token=$('publishToken').value.trim()||ForgeVault.token();
  if(!file){publishUi('Choose a resume PDF first.',true);return}
  if(file.size<5||file.size>10*1024*1024||!/\.pdf$/i.test(file.name)){publishUi('Choose a PDF between 5 bytes and 10 MB.',true);return}
- if(!/^github_pat_[A-Za-z0-9_]+$/.test(token)){publishUi('Enter a fine-grained GitHub personal access token. Do not use a classic token or paste it into chat.',true);return}
+ if(!/^github_pat_[A-Za-z0-9_]+$/.test(token)){openConnectionSettings();publishUi('Enter a fine-grained GitHub personal access token. Do not use a classic token or paste it into chat.',true);return}
  if(!$('approvePublish').checked){publishUi('Confirm that this exact selected PDF may be published publicly in MailApplyForge.',true);return}
  publishBusy=true;publishingControls();$('resume').disabled=true;
  // Permission prompt must be requested during the user click, before any await.
@@ -170,14 +170,14 @@ function resumeSelection(track,resume){
   const link=hostedResumes[resumeProof.key], mismatch=link.key!==preferred.key;
   return {link,message:mismatch?'Exact PDF match, but the selected resume is different from the recommended role. Review your selection.':'Exact match: '+link.label+'. Direct links are ready.',warn:mismatch};
  }
- if(resumeProof.hash)return {link:null,message:'New or unverified PDF. Find it in the Resume Library or publish it to GitHub. Old links are hidden.',warn:true};
+ if(resumeProof.hash)return {link:null,message:'New PDF selected. Publish it or reuse an exact saved copy to activate its links.',warn:true};
  return {link:null,message:'Selected PDF does not match an existing hosted version (or could not be verified). Use Publish selected PDF below to generate new links, or attach it manually. Old links are hidden.',warn:true};
 }
 async function verifySelectedResume(){
  const file=$('resume').files[0];
  // Require reconfirmation of custom URLs whenever a local file changes.
  $('confirmCustomResume').checked=false;
- $('approvePublish').checked=false;publishedResume={file:null,link:null};publishUi(file?'New PDF selected. Publish it only if you approve making it public.':'Select a PDF to publish.');
+ $('approvePublish').checked=false;publishedResume={file:null,link:null};publishUi(file?'PDF selected. Click Publish & use PDF to continue.':'Select a PDF to publish.');
  ForgeVault.selectedHash('');
  if(!file){resumeProof={file:null,status:'idle',key:null};render();return;}
  resumeProof={file,status:'checking',key:null};render();
@@ -225,6 +225,7 @@ const roles={
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=s=>s.trim().replace(/[\r\n]+/g,' ');
 const multiline=s=>esc(s).replace(/\r?\n/g,'<br>');
+let messageManual=false,messageBaseline='';
 function state(){
  let selected=$('role').value, role=selected==='Custom role'?(clean($('customRole').value)||'[Job title required]'):selected;
  let track=selected==='Custom role'?$('customTrack').value:selected;
@@ -239,10 +240,17 @@ function state(){
  if(!$('compact').checked)paragraphs.push('I am eager to contribute to real-world infrastructure and automation projects, learn from experienced engineers, and grow through practical responsibilities.');
  if(resume)paragraphs.push('Please find my resume attached for your consideration.');
  paragraphs.push('I would welcome the opportunity to discuss how my skills align with your requirements. Thank you for your time and consideration.');
- return {role,company,recruiter,greeting,paragraphs,skills:(skillSets[track]||commonSkills).map(x=>x[0]).join(" · "),skillGrid:skillSets[track]||commonSkills,cert,links,resume,resumeInfo,theme:$('theme').value,logoStyle:$('logoStyle').value||'gilded',iconPalette:$('iconPalette').value||'jewel',overrides:{...iconOverrides},to:clean($('recipient').value),subject:'Application for '+role+' | '+profile.name};
+ const generated=[greeting,...paragraphs].join('\n\n'),editor=$('messageEditor');
+ if(!messageManual){if(editor.value!==generated)editor.value=generated;messageBaseline=generated;}
+ const messageText=editor.value.replace(/\r\n/g,'\n');
+ $('editorMode').textContent=messageManual?'Customized':'Auto-generated';
+ const stale=messageManual&&messageBaseline!==generated;
+ $('editorNotice').textContent=stale?'Job details or resume changed. Your custom message is preserved; review it or regenerate.':'Edit any part of the message. Technical skills, signature and links stay unchanged.';
+ $('editorNotice').className='hint'+(stale?' warn':'');
+ return {role,company,recruiter,greeting,paragraphs,messageText,generated,skills:(skillSets[track]||commonSkills).map(x=>x[0]).join(" · "),skillGrid:skillSets[track]||commonSkills,cert,links,resume,resumeInfo,theme:$('theme').value,logoStyle:$('logoStyle').value||'gilded',iconPalette:$('iconPalette').value||'jewel',overrides:{...iconOverrides},to:clean($('recipient').value),subject:'Application for '+role+' | '+profile.name};
 }
 function plain(s){
-return [s.greeting,...s.paragraphs,'Technical skills: '+s.skills,...(s.cert?['Certification: Microsoft Certified: Azure Fundamentals (AZ-900)']:[]),'Best regards,\n'+profile.name+'\nGmail '+profile.email+'\nPhone '+profile.phone,...(s.resumeInfo?.link?['Professional Resume: '+s.resumeInfo.link.label+' · PDF','View Resume: '+s.resumeInfo.link.view,'Download PDF: '+s.resumeInfo.link.download]:[]),...(s.links?['Portfolio: '+profile.portfolio,'GitHub: '+profile.github,'LinkedIn: '+profile.linkedin]:[])].join('\n\n');
+return [s.messageText,'Technical skills: '+s.skills,...(s.cert?['Certification: Microsoft Certified: Azure Fundamentals (AZ-900)']:[]),'Best regards,\n'+profile.name+'\nGmail '+profile.email+'\nPhone '+profile.phone,...(s.resumeInfo?.link?['Professional Resume: '+s.resumeInfo.link.label+' · PDF','View Resume: '+s.resumeInfo.link.view,'Download PDF: '+s.resumeInfo.link.download]:[]),...(s.links?['Portfolio: '+profile.portfolio,'GitHub: '+profile.github,'LinkedIn: '+profile.linkedin]:[])].join('\n\n');
 }
 const fallbackGlyph={cloud:'☁︎',container:'▤',network:'⌘',terminal:'>_',layers:'◇',branch:'⑂',code:'‹/›',git:'◇',cpu:'▣',award:'✧',phone:'☎︎',globe:'◎',github:'⌘',linkedin:'in',server:'▥',monitor:'▣',database:'◉',tool:'⚙︎',mail:'✉︎',gmail:'M',document:'▤',eye:'◉',download:'↓'};
 function iconAsset(theme,key){return key==='gmail'?ICONS.gmail:ICONS[theme.slice(1)][key]}
@@ -281,7 +289,7 @@ function html(s,mode='image',used){
  const services=[['Portfolio','Projects & skills','globe',profile.portfolio],['GitHub','Code & repositories','github',profile.github],['LinkedIn','Professional profile','linkedin',profile.linkedin]];
  const links=s.links?'<tr><td style="padding:8px 28px 27px;"><div style="border-top:1px solid #dadce0;padding-top:20px;">'+inner('<tr>'+services.map(([title,caption,key,url])=>'<td align="center" valign="top" width="33%" style="text-align:center;padding:0 3px;"><a href="'+esc(url)+'" style="text-decoration:none;color:'+accent+';">'+i(key,22)+'<br><span style="font-size:13px;font-weight:bold;color:'+accent+';">'+esc(title)+'</span><br><span style="font-size:11px;line-height:1.4;color:#5f6368;">'+esc(caption)+'</span></a></td>').join('')+'</tr>')+'</div></td></tr>':'';
  const tagline=[['Cloud Engineering','cloud'],['DevOps','branch'],['AI-Powered Automation','cpu']].map(([label,key])=>'<span style="display:inline-block;white-space:nowrap;padding:3px 6px;color:#5f6368;font-size:11px;line-height:1.7;">'+i(key,13)+'&nbsp;'+esc(label)+'</span>').join('');
- return '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" align="center" style="width:100%;background-color:transparent;border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;"><tr><td align="center" style="padding:20px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" align="center" style="width:100%;max-width:600px;margin:0 auto;border:1px solid #dadce0;border-radius:9px;border-collapse:separate;background-color:transparent;"><tr><td align="center" style="padding:30px 18px 22px;text-align:center;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;"><tr><td align="center" valign="middle" width="30" height="30" bgcolor="'+esc(logo.bg==='transparent'?'':logo.bg)+'" style="width:30px;height:30px;background-color:'+esc(logo.bg)+';border:1px solid '+esc(logo.border)+';border-radius:6px;color:'+esc(logo.fg)+';font-size:14px;font-weight:bold;font-family:Georgia,serif;">SG</td><td valign="middle" style="padding-left:9px;font-size:26px;font-weight:bold;color:#202124;line-height:1.3;">Sriram G G</td></tr></table><div style="margin:9px 0 16px;text-align:center;">'+tagline+'</div><p style="margin:0;font-size:15px;line-height:1.5;font-weight:600;color:'+accent+';">Application for '+esc(s.role)+'</p></td></tr><tr><td style="padding:0 30px;"><div style="height:1px;border-top:1px solid #dadce0;"></div></td></tr><tr><td align="left" style="padding:24px 30px 9px;text-align:left;"><p style="'+pstyle+'">'+esc(s.greeting)+'</p>'+s.paragraphs.map(p=>'<p style="'+pstyle+'">'+multiline(p)+'</p>').join('')+'<p style="margin:23px 0 8px;font-size:11px;letter-spacing:1px;font-weight:bold;color:'+accent+';">TECHNICAL EXPERTISE</p>'+inner(skillRows)+(s.cert?'<div style="margin:8px 0 0;padding:11px 0 0;border-top:1px solid #dadce0;text-align:center;font-size:12px;line-height:1.6;color:#3c4043;">'+i('award',17)+'&nbsp; <b>Microsoft Certified</b> &middot; AZ-900</div>':'')+'<div style="margin:23px 0 10px;font-size:14px;color:#202124;">Best regards,</div><div style="margin:0 0 12px;">'+signatureMarkup(s,mode,used)+'</div><div style="font-size:12px;line-height:1.9;color:#3c4043;"><b>Gmail</b>&nbsp; '+i('gmail',16)+'&nbsp; <a href="mailto:'+profile.email+'" style="color:'+accent+';text-decoration:none;overflow-wrap:anywhere;">'+profile.email+'</a><br><b>Phone</b>&nbsp; '+i('phone',15)+'&nbsp; <a href="tel:'+profile.tel+'" style="color:'+accent+';text-decoration:none;">'+profile.phone+'</a></div></td></tr>'+resumeCard(s,i)+links+'</table></td></tr></table>';
+ return '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" align="center" style="width:100%;background-color:transparent;border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;"><tr><td align="center" style="padding:20px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" align="center" style="width:100%;max-width:600px;margin:0 auto;border:1px solid #dadce0;border-radius:9px;border-collapse:separate;background-color:transparent;"><tr><td align="center" style="padding:30px 18px 22px;text-align:center;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;"><tr><td align="center" valign="middle" width="30" height="30" bgcolor="'+esc(logo.bg==='transparent'?'':logo.bg)+'" style="width:30px;height:30px;background-color:'+esc(logo.bg)+';border:1px solid '+esc(logo.border)+';border-radius:6px;color:'+esc(logo.fg)+';font-size:14px;font-weight:bold;font-family:Georgia,serif;">SG</td><td valign="middle" style="padding-left:9px;font-size:26px;font-weight:bold;color:#202124;line-height:1.3;">Sriram G G</td></tr></table><div style="margin:9px 0 16px;text-align:center;">'+tagline+'</div><p style="margin:0;font-size:15px;line-height:1.5;font-weight:600;color:'+accent+';">Application for '+esc(s.role)+'</p></td></tr><tr><td style="padding:0 30px;"><div style="height:1px;border-top:1px solid #dadce0;"></div></td></tr><tr><td align="left" style="padding:24px 30px 9px;text-align:left;">'+s.messageText.split(/\n{2,}/).map(p=>'<p style="'+pstyle+'">'+multiline(p)+'</p>').join('')+'<p style="margin:23px 0 8px;font-size:11px;letter-spacing:1px;font-weight:bold;color:'+accent+';">TECHNICAL EXPERTISE</p>'+inner(skillRows)+(s.cert?'<div style="margin:8px 0 0;padding:11px 0 0;border-top:1px solid #dadce0;text-align:center;font-size:12px;line-height:1.6;color:#3c4043;">'+i('award',17)+'&nbsp; <b>Microsoft Certified</b> &middot; AZ-900</div>':'')+'<div style="margin:23px 0 10px;font-size:14px;color:#202124;">Best regards,</div><div style="margin:0 0 12px;">'+signatureMarkup(s,mode,used)+'</div><div style="font-size:12px;line-height:1.9;color:#3c4043;"><b>Gmail</b>&nbsp; '+i('gmail',16)+'&nbsp; <a href="mailto:'+profile.email+'" style="color:'+accent+';text-decoration:none;overflow-wrap:anywhere;">'+profile.email+'</a><br><b>Phone</b>&nbsp; '+i('phone',15)+'&nbsp; <a href="tel:'+profile.tel+'" style="color:'+accent+';text-decoration:none;">'+profile.phone+'</a></div></td></tr>'+resumeCard(s,i)+links+'</table></td></tr></table>';
 }
 function documentHtml(s,mode='image',used){return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(s.subject)+'</title></head><body style="margin:0;padding:0;background-color:transparent;">'+html(s,mode,used)+'</body></html>'}
 let currentGridKey='';
@@ -332,9 +340,37 @@ async function eml(s){
  if(s.resume){let name=s.resume.name.replace(/[^a-zA-Z0-9._-]/g,'_');parts.push('--'+boundary,'Content-Type: application/pdf; name="'+name+'"','Content-Disposition: attachment; filename="'+name+'"','Content-Transfer-Encoding: base64','',b64(new Uint8Array(await s.resume.arrayBuffer())))}
  parts.push('--'+boundary+'--','');return parts.join('\r\n');
 }
+$('messageEditor').addEventListener('input',()=>{messageManual=true;messageBaseline=state().generated;render();});
+$('regenerateMessage').onclick=()=>{if(messageManual&&!confirm('Replace your custom message with a newly generated email?'))return;messageManual=false;render();$('messageStatus').textContent='Message regenerated.';};
+const SAVED_MESSAGE_KEY='maf.message.saved.v1';
+$('saveMessage').onclick=async()=>{try{const text=$('messageEditor').value;if(!text.trim())throw Error('Enter a message first.');const previous=await chrome.storage.local.get(SAVED_MESSAGE_KEY);if(previous[SAVED_MESSAGE_KEY]&&!confirm('Replace your previously saved message?'))return;await chrome.storage.local.set({[SAVED_MESSAGE_KEY]:text});$('messageStatus').textContent='Message saved locally.';}catch(e){$('messageStatus').textContent=e.message||'Could not save message.';}};
+$('loadMessage').onclick=async()=>{try{const saved=(await chrome.storage.local.get(SAVED_MESSAGE_KEY))[SAVED_MESSAGE_KEY];if(typeof saved!=='string')throw Error('No saved message yet.');if(!confirm('Load the saved message? Review company, recruiter and role before sending.'))return;messageManual=true;$('messageEditor').value=saved;messageBaseline='';render();$('messageStatus').textContent='Saved message loaded. Review job-specific details.';}catch(e){$('messageStatus').textContent=e.message||'Could not load message.';}};
 document.querySelectorAll('input,select,textarea').forEach(el=>{el.addEventListener('input',render);el.addEventListener('change',render);});
 $('resume').addEventListener('change',verifySelectedResume);
-$('publishPdf').onclick=uploadSelectedPdf;
+function openConnectionSettings(){$('publishPanel').open=true;$('publishPanel').scrollIntoView({behavior:'smooth',block:'nearest'});}
+$('openConnection').onclick=openConnectionSettings;
+function updateResumeAction(){
+ const btn=$('publishPdf'),file=$('resume').files[0],hash=resumeProof.file===file?resumeProof.hash:null;
+ const supported=typeof chrome!=='undefined'&&!!chrome.runtime?.id&&!!chrome.permissions;
+ btn.disabled=!supported||publishBusy||!file||resumeProof.status==='checking';
+ if(publishBusy){btn.textContent='Working…';return}
+ if(file&&publishedResume.file===file&&publishedResume.link){btn.textContent='PDF ready · links updated';btn.disabled=true;return}
+ if(file&&resumeProof.file===file&&resumeProof.status==='matched'){btn.textContent='PDF ready · existing link';btn.disabled=true;return}
+ btn.textContent=hash&&ForgeVault.entry(hash)?'Use verified saved PDF':'Publish & use PDF';
+}
+globalThis.mafResumeControls=updateResumeAction;
+$('publishPdf').onclick=()=>{
+ const file=$('resume').files[0];if(!file||publishBusy)return;
+ const hash=resumeProof.file===file?resumeProof.hash:null;
+ if(hash&&ForgeVault.entry(hash)){usePublicResume(hash,true);return}
+ const token=$('publishToken').value.trim()||ForgeVault.token();
+ if(!/^github_pat_[A-Za-z0-9_]+$/.test(token)){openConnectionSettings();publishUi('Unlock or connect GitHub once in Settings to publish a new PDF.',true);return}
+ if(!confirm('Publish "'+file.name+'" publicly to GitHub? Anyone with access to the public repository can view it, and it may remain in Git history.'))return;
+ $('approvePublish').checked=true;uploadSelectedPdf();
+};
+const dropZone=$('resume').closest('.resume-upload');
+if(dropZone){dropZone.addEventListener('dragover',e=>{e.preventDefault();if(!publishBusy)dropZone.classList.add('dragover')});dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('dragover'));dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.classList.remove('dragover');if(publishBusy)return;const file=e.dataTransfer?.files?.[0];if(!file||!file.name.toLowerCase().endsWith('.pdf')){publishUi('Choose a PDF file.',true);return}const dt=new DataTransfer();dt.items.add(file);$('resume').files=dt.files;verifySelectedResume()})}
+
 ForgeVault.bind();
 $('copySubject').onclick=async()=>{try{await copyText(state().subject);status('Subject copied.')}catch{status('Copy unavailable. Select and copy the subject manually.',true)}};
 $('copyBody').onclick=async()=>{try{await copyRich(state());status('Formatted email copied. Paste into Gmail or Outlook.')}catch{status('Copy blocked by your browser. Select the preview and copy it manually, or save HTML.',true)}};

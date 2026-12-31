@@ -46,6 +46,10 @@ const ForgeVault=(()=>{
   $('vaultSave').hidden=saved;
   $('vaultPasswordWrap').hidden=saved&&!!sessionToken;
   $('vaultState').textContent=sessionToken?'Connected · browser session unlocked':saved?'Saved connection · locked':'No saved connection';
+  const connected=!!sessionToken||tokenPattern.test($('publishToken').value.trim());
+  $('connectionSummary').textContent=connected?'GitHub connected':saved?'GitHub locked · unlock to publish':'GitHub not connected · set up once';
+  $('connectionDot').className='connection-dot'+(connected?' ready':'');
+  globalThis.mafResumeControls?.();
   $('libraryUse').disabled=!enabled||!$('librarySelect').value;
   $('libraryForget').disabled=!enabled||!$('librarySelect').value;
   $('libraryFind').disabled=!enabled||!activeHash;
@@ -69,7 +73,7 @@ const ForgeVault=(()=>{
   const e=cleanEntry({hash,filename,verifiedAt:Date.now()});if(!e)return;
   await chrome.storage.local.set({[PREFIX+e.hash]:e});await reloadLibrary();
  }
- function selectedHash(hash){activeHash=hash||'';updateOptions();if(hash&&entries.some(e=>e.hash===hash))libraryMessage('This PDF matches a saved resume. Verify & use it without a token or upload.');else if(hash)libraryMessage('You can check whether this exact PDF already exists on GitHub before publishing.');else libraryMessage('Select a saved resume or choose a new PDF.')}
+ function selectedHash(hash){activeHash=hash||'';updateOptions();if(hash&&entries.some(e=>e.hash===hash))libraryMessage('Matching saved resume found. Use it without a token or upload.');else if(hash)libraryMessage('New PDF ready. Publish to create a verified link.');else libraryMessage('Select a saved resume or choose a new PDF.')}
  async function run(action){if(working||!ready)return;working=true;controls();try{await action()}catch{message('The operation failed. Check your password or browser storage and try again.',true)}finally{working=false;controls()}}
  async function sessionSet(token){await chrome.storage.session.set({[SESSION]:token});sessionToken=token}
  async function lock(){await chrome.storage.session.remove(SESSION);sessionToken='';$('publishToken').value='';$('vaultPassword').value='';$('vaultConfirm').value='';message('Connection locked; encrypted token remains saved.')}
@@ -86,7 +90,7 @@ const ForgeVault=(()=>{
     if(area==='local'&&changes[VAULT]){saved=!!changes[VAULT].newValue;controls()}
     if(area==='local'&&Object.keys(changes).some(k=>k.startsWith(PREFIX)))reloadLibrary().catch(()=>{});
    });
-   message(sessionToken?'Connection ready. No need to paste the token again this browser session.':saved?'Enter your master password once to unlock.':'Enter your GitHub token and create a strong master password to remember it.');
+   message(sessionToken?'Connection ready. No need to paste the token again this browser session.':saved?'Enter your master password once to unlock.':'Enter your GitHub token and create a master password to remember it.');
   }catch{message('Browser storage unavailable. You can still use a token manually.',true)}
   controls();
  }
