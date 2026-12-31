@@ -11,6 +11,7 @@ const hostedResumes={
 // Only the explicitly selected PDF may be published, to this dedicated repository.
 const publishTarget={repo:'sriramgg/MailApplyForge',branch:'main',api:'https://api.github.com',raw:'https://raw.githubusercontent.com/sriramgg/MailApplyForge/main/',pages:'https://sriramgg.github.io/MailApplyForge/',viewer:'https://github.com/sriramgg/MailApplyForge/blob/main/'};
 let publishedResume={file:null,link:null},publishBusy=false;
+globalThis.mafPublishBusy=()=>publishBusy;
 const publishOrigins=['https://api.github.com/*','https://raw.githubusercontent.com/*','https://sriramgg.github.io/*'];
 function publishUi(message,error=false){
  $('publishStatus').textContent=message;$('publishStatus').className='resume-link-hint'+(error?' warn':'');
@@ -20,7 +21,7 @@ function publishingControls(){
  $('publishToken').disabled=!supported||publishBusy;
  $('approvePublish').disabled=!supported||publishBusy;
  $('publishPdf').disabled=!supported||publishBusy;
- $('forgetToken').disabled=publishBusy;
+ ForgeVault.controls();
  $('publishPdf').textContent=publishBusy?'Publishing PDF…':'Publish selected PDF & update email';
 }
 function shaHex(bytes){return Array.from(new Uint8Array(bytes)).map(x=>x.toString(16).padStart(2,'0')).join('')}
@@ -56,7 +57,7 @@ async function uploadSelectedPdf(){
  if(publishBusy)return;
  if(typeof chrome==='undefined'||!chrome.runtime?.id||!chrome.permissions){publishUi('Open MailApplyForge through the installed Edge/Chrome extension for direct uploads.',true);return}
  if(typeof jobState!=='undefined'&&jobState.busy){publishUi('Wait for the current job analysis to finish.',true);return}
- const file=$('resume').files[0],token=$('publishToken').value.trim();
+ const file=$('resume').files[0],token=$('publishToken').value.trim()||ForgeVault.token();
  if(!file){publishUi('Choose a resume PDF first.',true);return}
  if(file.size<5||file.size>10*1024*1024||!/\.pdf$/i.test(file.name)){publishUi('Choose a PDF between 5 bytes and 10 MB.',true);return}
  if(!/^github_pat_[A-Za-z0-9_]+$/.test(token)){publishUi('Enter a fine-grained GitHub personal access token. Do not use a classic token or paste it into chat.',true);return}
@@ -101,12 +102,53 @@ async function uploadSelectedPdf(){
     if($('resume').files[0]!==file){publishUi('The file was published, but your selection changed. Select the same PDF again to restore its link.',true);return}
     publishedResume={file,link:{label:'Selected professional resume',filename:file.name,view:pagesReady?pagesUrl:publishTarget.viewer+path,download:rawUrl}};
     $('includeResumeLinks').checked=true;$('confirmCustomResume').checked=false;$('customResumeUrl').value='';$('customResumeDownload').value='';
+    try{await ForgeVault.saveEntry(digest,file.name)}catch{/* The verified link remains available even if local storage fails. */}
     render();
     publishUi((wasExisting?'Existing PDF verified.':'PDF published and verified.')+' Email links updated. '+(pagesReady?'View opens the GitHub Pages PDF.':'Pages is still deploying; View opens the public GitHub PDF viewer for now. No portfolio homepage needed.'));
    }finally{await chrome.permissions.remove({origins:publishOrigins}).catch(()=>{})}
  }catch(e){publishUi(e?.name==='AbortError'?'GitHub request timed out. Check the repository before retrying. Identical files will be reused.':(e?.message||'Publishing failed. Check the repository.'),true)}
  finally{$('approvePublish').checked=false;publishBusy=false;$('resume').disabled=false;publishingControls()}
 }
+
+
+async function usePublicResume(hash,findSelected=false){
+ if(publishBusy||jobState.busy||!/^[a-f0-9]{64}$/.test(hash||''))return;
+ const original=$('resume').files[0],entry=ForgeVault.entry(hash);
+ if(!findSelected&&!entry)return;
+ if(findSelected&&(!original||resumeProof.file!==original||resumeProof.hash!==hash))return;
+ const origins=['https://raw.githubusercontent.com/*','https://sriramgg.github.io/*'];
+ publishBusy=true;$('resume').disabled=true;publishingControls();
+ ForgeVault.libraryMessage('Checking the public PDF and its exact SHA-256…');
+ try{
+  const granted=await chrome.permissions.request({origins});
+  if(!granted){ForgeVault.libraryMessage('Permission declined. No PDF or email links changed.',true);return}
+  try{
+   const path='resumes/resume-'+hash+'.pdf',raw=publishTarget.raw+path,pages=publishTarget.pages+path;
+   const response=await timedFetch(raw,{redirect:'error'},18000);
+   if(!response.ok)throw Error('This PDF is not currently accessible on GitHub. Select Publish to upload it after approval.');
+   if(Number(response.headers.get('content-length')||0)>10*1024*1024)throw Error('Public PDF exceeds the size limit.');
+   const bytes=await response.arrayBuffer();
+   if(bytes.byteLength>10*1024*1024||new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-'||await digestPdf(bytes)!==hash)throw Error('Public PDF failed exact-byte verification. Email links were not changed.');
+   const pagesReady=await verifyPublicPdf(pages,hash);
+   if($('resume').files[0]!==original)throw Error('Your file selection changed. Try again.');
+   let file=original;
+   if(!findSelected){
+    file=new File([bytes],entry.filename,{type:'application/pdf'});
+    const dt=new DataTransfer();dt.items.add(file);$('resume').files=dt.files;
+    file=$('resume').files[0];
+   }
+   publishedResume={file,link:{label:'Selected professional resume',filename:file.name,view:pagesReady?pages:publishTarget.viewer+path,download:raw}};
+   resumeProof={file,status:'unmatched',key:null,hash};
+   $('approvePublish').checked=false;$('includeResumeLinks').checked=true;$('confirmCustomResume').checked=false;$('customResumeUrl').value='';$('customResumeDownload').value='';
+   try{await ForgeVault.saveEntry(hash,file.name)}catch{/* The verified links still work. */}
+   ForgeVault.selectedHash(hash);render();
+   ForgeVault.libraryMessage('Verified and selected. Email links updated; PDF ready for EML attachment. No token or upload used.');
+  }finally{await chrome.permissions.remove({origins}).catch(()=>{})}
+ }catch(e){ForgeVault.libraryMessage(e?.name==='AbortError'?'Verification timed out. Try again.':e.message||'Unable to verify PDF.',true)}
+ finally{publishBusy=false;$('resume').disabled=false;publishingControls()}
+}
+globalThis.mafUseResume=hash=>usePublicResume(hash,false);
+globalThis.mafFindResume=hash=>usePublicResume(hash,true);
 
 let resumeProof={file:null,status:'idle',key:null};
 function preferredResume(track){return ['Cloud Technical Support','Infrastructure Support Engineer'].includes(track)?hostedResumes.support:hostedResumes.devops}
@@ -128,6 +170,7 @@ function resumeSelection(track,resume){
   const link=hostedResumes[resumeProof.key], mismatch=link.key!==preferred.key;
   return {link,message:mismatch?'Exact PDF match, but the selected resume is different from the recommended role. Review your selection.':'Exact match: '+link.label+'. Direct links are ready.',warn:mismatch};
  }
+ if(resumeProof.hash)return {link:null,message:'New or unverified PDF. Find it in the Resume Library or publish it to GitHub. Old links are hidden.',warn:true};
  return {link:null,message:'Selected PDF does not match an existing hosted version (or could not be verified). Use Publish selected PDF below to generate new links, or attach it manually. Old links are hidden.',warn:true};
 }
 async function verifySelectedResume(){
@@ -135,6 +178,7 @@ async function verifySelectedResume(){
  // Require reconfirmation of custom URLs whenever a local file changes.
  $('confirmCustomResume').checked=false;
  $('approvePublish').checked=false;publishedResume={file:null,link:null};publishUi(file?'New PDF selected. Publish it only if you approve making it public.':'Select a PDF to publish.');
+ ForgeVault.selectedHash('');
  if(!file){resumeProof={file:null,status:'idle',key:null};render();return;}
  resumeProof={file,status:'checking',key:null};render();
  try{
@@ -142,7 +186,7 @@ async function verifySelectedResume(){
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()))).map(x=>x.toString(16).padStart(2,'0')).join('');
   if($('resume').files[0]!==file)return;
   const match=Object.values(hostedResumes).find(x=>x.sha256===hash);
-  resumeProof={file,status:match?'matched':'unmatched',key:match?.key||null};
+  resumeProof={file,status:match?'matched':'unmatched',key:match?.key||null,hash};ForgeVault.selectedHash(hash);
  }catch{if($('resume').files[0]!==file)return;resumeProof={file,status:'unmatched',key:null};}
  render();
 }
@@ -291,7 +335,7 @@ async function eml(s){
 document.querySelectorAll('input,select,textarea').forEach(el=>{el.addEventListener('input',render);el.addEventListener('change',render);});
 $('resume').addEventListener('change',verifySelectedResume);
 $('publishPdf').onclick=uploadSelectedPdf;
-$('forgetToken').onclick=()=>{$('publishToken').value='';publishUi('Token cleared from the current tab.');};
+ForgeVault.bind();
 $('copySubject').onclick=async()=>{try{await copyText(state().subject);status('Subject copied.')}catch{status('Copy unavailable. Select and copy the subject manually.',true)}};
 $('copyBody').onclick=async()=>{try{await copyRich(state());status('Formatted email copied. Paste into Gmail or Outlook.')}catch{status('Copy blocked by your browser. Select the preview and copy it manually, or save HTML.',true)}};
 $('copySafe').onclick=async()=>{try{await copyRich(state(),'safe');status('Gmail-safe formatted email copied with text icons.')}catch{status('Copy blocked. Try the plain-text option.',true)}};

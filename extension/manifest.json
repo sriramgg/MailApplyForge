@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "MailApplyForge",
-  "version": "6.0.0",
-  "description": "Professional application email studio with job analysis and approved public resume publishing.",
+  "version": "7.0.0",
+  "description": "Professional application email studio with encrypted GitHub connection and reusable verified resume library.",
   "permissions": [
-    "scripting"
+    "scripting",
+    "storage"
   ],
   "optional_host_permissions": [
     "https://*/*"

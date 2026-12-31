@@ -10,6 +10,14 @@ Personal job application studio for Microsoft Edge and Google Chrome.
 
 Install the unpacked browser extension from the `extension/` directory. Open its README.txt for instructions, permissions and limitations.
 
+## V7: encrypted connection and Resume Library
+
+Save a scoped token with a master password using PBKDF2-SHA256 and AES-256-GCM.
+Unlock once per browser session; lock or remove the saved connection whenever
+needed. The library stores public resume names and content hashes locally, and
+re-verifies PDFs before selecting them for email. Existing PDF links are not
+overwritten. Public verification and reuse do not require a token or another upload.
+
 ## Resume hosting
 
 GitHub Pages serves approved public PDFs from `resumes/`. The studio verifies public access and falls back to a verified GitHub file viewer plus raw PDF link while Pages deploys.
