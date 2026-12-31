@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "MailApplyForge",
-  "version": "8.0.0",
-  "description": "Professional application email studio with editable message, simple resume publishing, and encrypted GitHub connection.",
+  "version": "8.1.0",
+  "description": "Professional application email studio with direct preview editing and simplified verified resume publishing.",
   "permissions": [
     "scripting",
     "storage"

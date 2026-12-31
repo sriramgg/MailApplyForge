@@ -1,4 +1,4 @@
-MAILAPPLYFORGE — VERSION 8.0.0
+MAILAPPLYFORGE — VERSION 8.1.0
 Professional job application studio | Edge / Chrome desktop
 
 INSTALL
@@ -35,7 +35,14 @@ RESUME PUBLISHING (ONE-TIME SETUP)
    Removing an entry locally does not revoke access to a public PDF.
 
 EMAIL CONTENT EDITOR
-The complete greeting, paragraphs and closing are in one editable text area.
+The complete greeting, paragraphs and closing are in one auto-expanding editor
+inside the branded email preview. Click Edit message in preview from the left
+panel, or use Edit message / Preview final email in the preview toolbar.
+Full-width editor hides the job details while editing; Show application details
+restores the side-by-side layout. The preview editor moves as one text area,
+so changes are preserved across modes. Only the email content is editable;
+branding, technical section and signature remain generated. Exported emails
+never contain editor controls.
 When the draft is auto-generated, changes to company, role, recruiter or
 resume update it automatically. Once manually edited, your text is preserved.
 If job details change, review the warning and edit or Regenerate message.

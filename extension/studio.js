@@ -280,7 +280,7 @@ function resumeCard(s,i){
  let button=(url,text,icon,download)=>'<td align="center" width="50%" style="width:50%;padding:10px 3px;text-align:center;"><a href="'+esc(url)+'" '+(download?'download="'+esc(r.filename)+'" ':'')+'target="_blank" rel="noopener" style="text-decoration:none;color:'+accent+';font-size:13px;font-weight:bold;">'+i(icon,15)+'&nbsp; '+text+'</a></td>';
  return '<tr><td style="padding:13px 30px 12px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border:1px solid #dadce0;border-radius:8px;border-collapse:separate;background-color:transparent;"><tr><td style="padding:14px 15px 11px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td valign="middle" style="padding-right:12px;">'+i('document',25)+'</td><td valign="middle" style="font-size:13px;color:#202124;line-height:1.6;"><b>Professional Resume</b><br><span style="color:#5f6368;font-size:12px;">'+esc(r.label)+' &middot; PDF</span></td></tr></table></td></tr><tr><td style="padding:0 10px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-top:1px solid #e4e6e4;table-layout:fixed;"><tr>'+button(r.view,'View Resume','eye',false)+button(r.download,'Download PDF','download',true)+'</tr></table></td></tr></table></td></tr>';
 }
-function html(s,mode='image',used){
+function html(s,mode='image',used,inlineEditor=false){
  const pstyle='margin:0 0 16px;font-size:14px;line-height:1.75;color:#202124;';
  const accent=esc(s.theme), logo=logoColors(s), i=(key,size,scope)=>iconMarkup(s,key,size,mode,used,scope);
  const inner=(cells)=>'<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;table-layout:fixed;border-collapse:collapse;">'+cells+'</table>';
@@ -289,7 +289,7 @@ function html(s,mode='image',used){
  const services=[['Portfolio','Projects & skills','globe',profile.portfolio],['GitHub','Code & repositories','github',profile.github],['LinkedIn','Professional profile','linkedin',profile.linkedin]];
  const links=s.links?'<tr><td style="padding:8px 28px 27px;"><div style="border-top:1px solid #dadce0;padding-top:20px;">'+inner('<tr>'+services.map(([title,caption,key,url])=>'<td align="center" valign="top" width="33%" style="text-align:center;padding:0 3px;"><a href="'+esc(url)+'" style="text-decoration:none;color:'+accent+';">'+i(key,22)+'<br><span style="font-size:13px;font-weight:bold;color:'+accent+';">'+esc(title)+'</span><br><span style="font-size:11px;line-height:1.4;color:#5f6368;">'+esc(caption)+'</span></a></td>').join('')+'</tr>')+'</div></td></tr>':'';
  const tagline=[['Cloud Engineering','cloud'],['DevOps','branch'],['AI-Powered Automation','cpu']].map(([label,key])=>'<span style="display:inline-block;white-space:nowrap;padding:3px 6px;color:#5f6368;font-size:11px;line-height:1.7;">'+i(key,13)+'&nbsp;'+esc(label)+'</span>').join('');
- return '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" align="center" style="width:100%;background-color:transparent;border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;"><tr><td align="center" style="padding:20px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" align="center" style="width:100%;max-width:600px;margin:0 auto;border:1px solid #dadce0;border-radius:9px;border-collapse:separate;background-color:transparent;"><tr><td align="center" style="padding:30px 18px 22px;text-align:center;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;"><tr><td align="center" valign="middle" width="30" height="30" bgcolor="'+esc(logo.bg==='transparent'?'':logo.bg)+'" style="width:30px;height:30px;background-color:'+esc(logo.bg)+';border:1px solid '+esc(logo.border)+';border-radius:6px;color:'+esc(logo.fg)+';font-size:14px;font-weight:bold;font-family:Georgia,serif;">SG</td><td valign="middle" style="padding-left:9px;font-size:26px;font-weight:bold;color:#202124;line-height:1.3;">Sriram G G</td></tr></table><div style="margin:9px 0 16px;text-align:center;">'+tagline+'</div><p style="margin:0;font-size:15px;line-height:1.5;font-weight:600;color:'+accent+';">Application for '+esc(s.role)+'</p></td></tr><tr><td style="padding:0 30px;"><div style="height:1px;border-top:1px solid #dadce0;"></div></td></tr><tr><td align="left" style="padding:24px 30px 9px;text-align:left;">'+s.messageText.split(/\n{2,}/).map(p=>'<p style="'+pstyle+'">'+multiline(p)+'</p>').join('')+'<p style="margin:23px 0 8px;font-size:11px;letter-spacing:1px;font-weight:bold;color:'+accent+';">TECHNICAL EXPERTISE</p>'+inner(skillRows)+(s.cert?'<div style="margin:8px 0 0;padding:11px 0 0;border-top:1px solid #dadce0;text-align:center;font-size:12px;line-height:1.6;color:#3c4043;">'+i('award',17)+'&nbsp; <b>Microsoft Certified</b> &middot; AZ-900</div>':'')+'<div style="margin:23px 0 10px;font-size:14px;color:#202124;">Best regards,</div><div style="margin:0 0 12px;">'+signatureMarkup(s,mode,used)+'</div><div style="font-size:12px;line-height:1.9;color:#3c4043;"><b>Gmail</b>&nbsp; '+i('gmail',16)+'&nbsp; <a href="mailto:'+profile.email+'" style="color:'+accent+';text-decoration:none;overflow-wrap:anywhere;">'+profile.email+'</a><br><b>Phone</b>&nbsp; '+i('phone',15)+'&nbsp; <a href="tel:'+profile.tel+'" style="color:'+accent+';text-decoration:none;">'+profile.phone+'</a></div></td></tr>'+resumeCard(s,i)+links+'</table></td></tr></table>';
+ return '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" align="center" style="width:100%;background-color:transparent;border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;"><tr><td align="center" style="padding:20px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" align="center" style="width:100%;max-width:600px;margin:0 auto;border:1px solid #dadce0;border-radius:9px;border-collapse:separate;background-color:transparent;"><tr><td align="center" style="padding:30px 18px 22px;text-align:center;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;"><tr><td align="center" valign="middle" width="30" height="30" bgcolor="'+esc(logo.bg==='transparent'?'':logo.bg)+'" style="width:30px;height:30px;background-color:'+esc(logo.bg)+';border:1px solid '+esc(logo.border)+';border-radius:6px;color:'+esc(logo.fg)+';font-size:14px;font-weight:bold;font-family:Georgia,serif;">SG</td><td valign="middle" style="padding-left:9px;font-size:26px;font-weight:bold;color:#202124;line-height:1.3;">Sriram G G</td></tr></table><div style="margin:9px 0 16px;text-align:center;">'+tagline+'</div><p style="margin:0;font-size:15px;line-height:1.5;font-weight:600;color:'+accent+';">Application for '+esc(s.role)+'</p></td></tr><tr><td style="padding:0 30px;"><div style="height:1px;border-top:1px solid #dadce0;"></div></td></tr><tr><td align="left" style="padding:24px 30px 9px;text-align:left;">'+(inlineEditor?'<div id="previewMessageSlot"></div>':s.messageText.split(/\n{2,}/).map(p=>'<p style="'+pstyle+'">'+multiline(p)+'</p>').join(''))+'<p style="margin:23px 0 8px;font-size:11px;letter-spacing:1px;font-weight:bold;color:'+accent+';">TECHNICAL EXPERTISE</p>'+inner(skillRows)+(s.cert?'<div style="margin:8px 0 0;padding:11px 0 0;border-top:1px solid #dadce0;text-align:center;font-size:12px;line-height:1.6;color:#3c4043;">'+i('award',17)+'&nbsp; <b>Microsoft Certified</b> &middot; AZ-900</div>':'')+'<div style="margin:23px 0 10px;font-size:14px;color:#202124;">Best regards,</div><div style="margin:0 0 12px;">'+signatureMarkup(s,mode,used)+'</div><div style="font-size:12px;line-height:1.9;color:#3c4043;"><b>Gmail</b>&nbsp; '+i('gmail',16)+'&nbsp; <a href="mailto:'+profile.email+'" style="color:'+accent+';text-decoration:none;overflow-wrap:anywhere;">'+profile.email+'</a><br><b>Phone</b>&nbsp; '+i('phone',15)+'&nbsp; <a href="tel:'+profile.tel+'" style="color:'+accent+';text-decoration:none;">'+profile.phone+'</a></div></td></tr>'+resumeCard(s,i)+links+'</table></td></tr></table>';
 }
 function documentHtml(s,mode='image',used){return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(s.subject)+'</title></head><body style="margin:0;padding:0;background-color:transparent;">'+html(s,mode,used)+'</body></html>'}
 let currentGridKey='';
@@ -319,7 +319,37 @@ function appearanceControls(s){
  for(const [name,key] of s.skillGrid){const im=$('override-icon-'+key),sel=$('override-'+key);if(im)im.src='data:image/png;base64,'+assetFor(s,'skill-'+key);if(sel)sel.value=iconOverrides[key]||'';}
 }
 $('resetIcons').onclick=()=>{for(const k of Object.keys(iconOverrides))delete iconOverrides[k];render()};
-function render(){const s=state();appearanceControls(s);publishingControls();$('resumeLinkHint').textContent=s.resumeInfo.message;$('resumeLinkHint').className='resume-link-hint'+(s.resumeInfo.warn?' warn':'');$('customRole').hidden=$('role').value!=='Custom role';$('customTrackWrapper').hidden=$('role').value!=='Custom role';$('to').textContent=s.to||'Add recruiter email';$('subject').textContent=s.subject;$('attachment').textContent=s.resume?'Selected PDF: '+s.resume.name:'No PDF selected';$('mail').className=$('mode').value==='plain'?'mail plain':'mail';if($('mode').value==='plain')$('mail').textContent=plain(s);else $('mail').innerHTML=html(s);}
+let previewEditing=true,editorWide=false;
+function fitMessageEditor(){
+ const editor=$('messageEditor');
+ if(!previewEditing||$('mode').value==='plain'||!editor||!editor.isConnected)return;
+ editor.style.height='auto';editor.style.height=Math.max(140,editor.scrollHeight+2)+'px';
+}
+function updateEditorChrome(s){
+ $('messageWordCount').textContent=(s.messageText.trim()?s.messageText.trim().split(/\s+/).length:0)+' words';
+ $('toggleEditPreview').textContent=previewEditing&&$('mode').value!=='plain'?'Preview final email':'Edit message';
+ $('toggleEditPreview').setAttribute('aria-pressed',String(previewEditing&&$('mode').value!=='plain'));
+ $('focusEditor').textContent=editorWide?'Show application details':'Full-width editor';
+ $('focusEditor').setAttribute('aria-pressed',String(editorWide));
+}
+function render(){
+ const s=state(),editor=$('messageEditor'),depot=$('editorDepot');
+ const focused=document.activeElement===editor,selection=focused?[editor.selectionStart,editor.selectionEnd,editor.selectionDirection]:null;
+ appearanceControls(s);publishingControls();$('resumeLinkHint').textContent=s.resumeInfo.message;$('resumeLinkHint').className='resume-link-hint'+(s.resumeInfo.warn?' warn':'');$('customRole').hidden=$('role').value!=='Custom role';$('customTrackWrapper').hidden=$('role').value!=='Custom role';$('to').textContent=s.to||'Add recruiter email';$('subject').textContent=s.subject;$('attachment').textContent=s.resume?'Selected PDF: '+s.resume.name:'No PDF selected';
+ // Keep exactly one text area, outside the generated HTML when not editing.
+ if(editor.parentNode!==depot)depot.appendChild(editor);
+ const plainMode=$('mode').value==='plain',inlineEditor=previewEditing&&!plainMode;
+ $('mail').className=plainMode?'mail plain':'mail';
+ if(plainMode)$('mail').textContent=plain(s);
+ else{
+  $('mail').innerHTML=html(s,'image',undefined,inlineEditor);
+  if(inlineEditor){
+   $('previewMessageSlot').appendChild(editor);fitMessageEditor();
+   if(focused&&selection){editor.focus({preventScroll:true});editor.setSelectionRange(...selection);}
+  }
+ }
+ updateEditorChrome(s);
+}
 function status(t,err=false){$('status').textContent=t;$('status').className=err?'status error':'status';}
 function fallbackCopy(content,rich){const el=document.createElement('div');el.style.position='fixed';el.style.left='-9999px';if(rich)el.innerHTML=content;else el.textContent=content;el.style.whiteSpace=rich?'normal':'pre-wrap';document.body.appendChild(el);const selection=getSelection(),range=document.createRange();range.selectNodeContents(el);selection.removeAllRanges();selection.addRange(range);let ok=false;try{ok=document.execCommand('copy')}finally{selection.removeAllRanges();el.remove()}if(!ok)throw new Error('Copy unavailable');}
 async function copyText(v){try{if(!navigator.clipboard)throw Error();await navigator.clipboard.writeText(v)}catch{fallbackCopy(v,false)}}
@@ -340,12 +370,28 @@ async function eml(s){
  if(s.resume){let name=s.resume.name.replace(/[^a-zA-Z0-9._-]/g,'_');parts.push('--'+boundary,'Content-Type: application/pdf; name="'+name+'"','Content-Disposition: attachment; filename="'+name+'"','Content-Transfer-Encoding: base64','',b64(new Uint8Array(await s.resume.arrayBuffer())))}
  parts.push('--'+boundary+'--','');return parts.join('\r\n');
 }
-$('messageEditor').addEventListener('input',()=>{messageManual=true;messageBaseline=state().generated;render();});
+$('messageEditor').addEventListener('input',()=>{
+ messageManual=true;const current=state();messageBaseline=current.generated;
+ // No full render while typing: preserve caret, selection, composition and native undo.
+ const s=state();updateEditorChrome(s);fitMessageEditor();
+});
+$('toggleEditPreview').onclick=()=>{
+ previewEditing=!(previewEditing&&$('mode').value!=='plain');
+ if(previewEditing)$('mode').value='rich';
+ render();if(previewEditing)$('messageEditor').focus({preventScroll:true});
+};
+$('jumpEditor').onclick=()=>{previewEditing=true;$('mode').value='rich';render();$('messageEditor').scrollIntoView({behavior:'smooth',block:'center'});$('messageEditor').focus({preventScroll:true});};
+$('focusEditor').onclick=()=>{
+ editorWide=!editorWide;if(editorWide){previewEditing=true;$('mode').value='rich';}document.querySelector('main').classList.toggle('editor-focus',editorWide);
+ render();if(previewEditing&&$('mode').value!=='plain')$('messageEditor').focus({preventScroll:true});else $('toggleEditPreview').focus();
+};
+$('mode').addEventListener('change',()=>{if($('mode').value==='plain')previewEditing=false;});
+window.addEventListener('resize',fitMessageEditor);
 $('regenerateMessage').onclick=()=>{if(messageManual&&!confirm('Replace your custom message with a newly generated email?'))return;messageManual=false;render();$('messageStatus').textContent='Message regenerated.';};
 const SAVED_MESSAGE_KEY='maf.message.saved.v1';
 $('saveMessage').onclick=async()=>{try{const text=$('messageEditor').value;if(!text.trim())throw Error('Enter a message first.');const previous=await chrome.storage.local.get(SAVED_MESSAGE_KEY);if(previous[SAVED_MESSAGE_KEY]&&!confirm('Replace your previously saved message?'))return;await chrome.storage.local.set({[SAVED_MESSAGE_KEY]:text});$('messageStatus').textContent='Message saved locally.';}catch(e){$('messageStatus').textContent=e.message||'Could not save message.';}};
 $('loadMessage').onclick=async()=>{try{const saved=(await chrome.storage.local.get(SAVED_MESSAGE_KEY))[SAVED_MESSAGE_KEY];if(typeof saved!=='string')throw Error('No saved message yet.');if(!confirm('Load the saved message? Review company, recruiter and role before sending.'))return;messageManual=true;$('messageEditor').value=saved;messageBaseline='';render();$('messageStatus').textContent='Saved message loaded. Review job-specific details.';}catch(e){$('messageStatus').textContent=e.message||'Could not load message.';}};
-document.querySelectorAll('input,select,textarea').forEach(el=>{el.addEventListener('input',render);el.addEventListener('change',render);});
+document.querySelectorAll('input,select,textarea').forEach(el=>{if(el.id==='messageEditor')return;el.addEventListener('input',render);el.addEventListener('change',render);});
 $('resume').addEventListener('change',verifySelectedResume);
 function openConnectionSettings(){$('publishPanel').open=true;$('publishPanel').scrollIntoView({behavior:'smooth',block:'nearest'});}
 $('openConnection').onclick=openConnectionSettings;

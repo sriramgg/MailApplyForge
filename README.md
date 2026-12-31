@@ -10,6 +10,13 @@ Personal job application studio for Microsoft Edge and Google Chrome.
 
 Install the unpacked browser extension from the `extension/` directory. Open its README.txt for instructions, permissions and limitations.
 
+## V8.1: direct preview editing
+
+The one message editor is now inside the branded email preview, expands to fit
+the text, and supports a full-width mode. Toggle to the final email preview
+without losing edits. Exported HTML/EML and clipboard output contain only the
+message, never editing controls.
+
 ## V8: one editor and simpler resume flow
 
 Edit the full email message in one field with live preview and local message
