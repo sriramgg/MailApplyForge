@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "MailApplyForge",
+  "version": "6.0.0",
+  "description": "Professional application email studio with job analysis and approved public resume publishing.",
+  "permissions": [
+    "scripting"
+  ],
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
+  "action": {
+    "default_title": "Open MailApplyForge",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}

@@ -1,2 +1,19 @@
 # MailApplyForge
-Premium job application email studio with smart job analysis and GitHub-powered resume publishing.
+
+Personal job application studio for Microsoft Edge and Google Chrome.
+
+- Analyze job listings and review extracted company, role and recruiter details.
+- Compose a centered, professionally branded email with custom colors and skill icons.
+- Publish a selected resume only after explicit consent, using a repository-scoped token.
+- Verify the public PDF bytes and preserve existing resume URLs with SHA-256 filenames.
+- Export formatted email or EML; no automatic sending.
+
+Install the unpacked browser extension from the `extension/` directory. Open its README.txt for instructions, permissions and limitations.
+
+## Resume hosting
+
+GitHub Pages serves approved public PDFs from `resumes/`. The studio verifies public access and falls back to a verified GitHub file viewer plus raw PDF link while Pages deploys.
+
+**Privacy:** public PDFs are visible to anyone and may remain in Git history. Use a short-lived fine-grained token limited to this repository, with Contents read/write only. Never commit a token. Choosing a file does not publish it automatically.
+
+The publisher was tested using simulated API responses; live publishing requires the user's token and approval.
